@@ -51,6 +51,8 @@ export interface ProductFormData {
   tags: string[]
   seo_title?: string
   seo_description?: string
+  featured_image_url?: string
+  featured_image_alt?: string
   variants: VariantFormData[]
   images: ImageFormData[]
 }
@@ -69,5 +71,5 @@ export interface ImageFormData {
   width?: number
   height?: number
   position: number
-  variant_id?: string
+  variant_indices?: string[]
 } 

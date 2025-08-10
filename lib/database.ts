@@ -53,8 +53,8 @@ export async function createProduct(data: ProductFormData): Promise<{ success: b
         tags: data.tags,
         seo_title: data.seo_title,
         seo_description: data.seo_description,
-        featured_image_url: data.images[0]?.url,
-        featured_image_alt: data.images[0]?.alt_text,
+        featured_image_url: data.featured_image_url || data.images[0]?.url,
+        featured_image_alt: data.featured_image_alt || data.images[0]?.alt_text,
         featured_image_width: data.images[0]?.width,
         featured_image_height: data.images[0]?.height,
       })
@@ -94,9 +94,10 @@ export async function createProduct(data: ProductFormData): Promise<{ success: b
     // Insert images
     const imageInserts: any[] = []
     
-    // General product images
+    // Process all images and their variant assignments
     data.images.forEach((image, index) => {
-      if (!image.variant_id) {
+      if (!image.variant_indices || image.variant_indices.length === 0) {
+        // General product image (no specific variants)
         imageInserts.push({
           product_id: product.id,
           url: image.url,
@@ -105,13 +106,10 @@ export async function createProduct(data: ProductFormData): Promise<{ success: b
           height: image.height,
           position: index,
         })
-      }
-    })
-
-    // Variant-specific images
-    data.variants.forEach((variant, variantIndex) => {
-      if (variant.images) {
-        variant.images.forEach((image, imageIndex) => {
+      } else {
+        // Image assigned to specific variants
+        image.variant_indices.forEach(variantIndexStr => {
+          const variantIndex = parseInt(variantIndexStr, 10)
           const variantData = variants[variantIndex]
           if (variantData) {
             imageInserts.push({
@@ -121,7 +119,7 @@ export async function createProduct(data: ProductFormData): Promise<{ success: b
               alt_text: image.alt_text,
               width: image.width,
               height: image.height,
-              position: imageIndex,
+              position: index,
             })
           }
         })
@@ -179,5 +177,92 @@ export async function getProductWithDetails(id: string): Promise<{ product?: Pro
     return { product: product as any }
   } catch (error) {
     return { error: error instanceof Error ? error.message : 'Unknown error' }
+  }
+}
+
+export async function createVariant(data: {
+  product_id: string;
+  title: string;
+  price: number;
+  available_for_sale: boolean;
+  selected_options: Array<{ name: string; value: string }>;
+}): Promise<{ success: boolean; error?: string; variant?: ProductVariant }> {
+  try {
+    const { data: variant, error } = await supabase
+      .from('product_variants')
+      .insert({
+        product_id: data.product_id,
+        title: data.title,
+        available_for_sale: data.available_for_sale,
+        price: data.price,
+        currency_code: 'USD',
+        selected_options: data.selected_options,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      return { success: false, error: `Variant creation failed: ${error.message}` }
+    }
+
+    return { success: true, variant }
+  } catch (error) {
+    return { 
+      success: false, 
+      error: error instanceof Error ? `Unexpected error: ${error.message}` : 'Unknown error occurred' 
+    }
+  }
+}
+
+export async function createImage(data: {
+  product_id: string;
+  variant_id?: string;
+  url: string;
+  alt_text?: string;
+  width?: number;
+  height?: number;
+  position: number;
+}): Promise<{ success: boolean; error?: string; image?: ProductImage }> {
+  try {
+    const { data: image, error } = await supabase
+      .from('product_images')
+      .insert({
+        product_id: data.product_id,
+        variant_id: data.variant_id,
+        url: data.url,
+        alt_text: data.alt_text,
+        width: data.width,
+        height: data.height,
+        position: data.position,
+      })
+      .select()
+      .single()
+
+    if (error) {
+      return { success: false, error: `Image creation failed: ${error.message}` }
+    }
+
+    return { success: true, image }
+  } catch (error) {
+    return { 
+      success: false, 
+      error: error instanceof Error ? `Unexpected error: ${error.message}` : 'Unknown error occurred' 
+    }
+  }
+}
+
+export async function getVariantsByProductId(productId: string): Promise<{ variants: ProductVariant[]; error?: string }> {
+  try {
+    const { data: variants, error } = await supabase
+      .from('product_variants')
+      .select('*')
+      .eq('product_id', productId)
+      .order('created_at', { ascending: true })
+
+    if (error) throw error
+
+    return { variants: variants || [] }
+  } catch (error) {
+    return { variants: [], error: error instanceof Error ? error.message : 'Unknown error' }
   }
 } 
