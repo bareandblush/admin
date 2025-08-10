@@ -65,76 +65,76 @@ export async function createProduct(data: ProductFormData): Promise<{ success: b
       return { success: false, error: `Product creation failed: ${productError.message}` }
     }
 
-    // Insert variants
-    const variantPromises = data.variants.map(variant =>
-      supabase
-        .from('product_variants')
-        .insert({
-          product_id: product.id,
-          title: variant.title,
-          available_for_sale: variant.available_for_sale,
-          price: variant.price,
-          currency_code: 'USD',
-          selected_options: variant.selected_options,
-        })
-        .select()
-        .single()
-    )
+    // // Insert variants
+    // const variantPromises = data.variants.map(variant =>
+    //   supabase
+    //     .from('product_variants')
+    //     .insert({
+    //       product_id: product.id,
+    //       title: variant.title,
+    //       available_for_sale: variant.available_for_sale,
+    //       price: variant.price,
+    //       currency_code: 'USD',
+    //       selected_options: variant.selected_options,
+    //     })
+    //     .select()
+    //     .single()
+    // )
 
-    const variantResults = await Promise.all(variantPromises)
+    // const variantResults = await Promise.all(variantPromises)
     
-    // Check for variant errors
-    const variantErrors = variantResults.filter(result => result.error)
-    if (variantErrors.length > 0) {
-      return { success: false, error: `Variant creation failed: ${variantErrors[0].error?.message || 'Unknown variant error'}` }
-    }
+    // // Check for variant errors
+    // const variantErrors = variantResults.filter(result => result.error)
+    // if (variantErrors.length > 0) {
+    //   return { success: false, error: `Variant creation failed: ${variantErrors[0].error?.message || 'Unknown variant error'}` }
+    // }
 
-    const variants = variantResults.map(result => result.data).filter(Boolean)
+    // const variants = variantResults.map(result => result.data).filter(Boolean)
 
-    // Insert images
-    const imageInserts: any[] = []
+    // // Insert images
+    // const imageInserts: any[] = []
     
-    // Process all images and their variant assignments
-    data.images.forEach((image, index) => {
-      if (!image.variant_indices || image.variant_indices.length === 0) {
-        // General product image (no specific variants)
-        imageInserts.push({
-          product_id: product.id,
-          url: image.url,
-          alt_text: image.alt_text,
-          width: image.width,
-          height: image.height,
-          position: index,
-        })
-      } else {
-        // Image assigned to specific variants
-        image.variant_indices.forEach(variantIndexStr => {
-          const variantIndex = parseInt(variantIndexStr, 10)
-          const variantData = variants[variantIndex]
-          if (variantData) {
-            imageInserts.push({
-              product_id: product.id,
-              variant_id: variantData.id,
-              url: image.url,
-              alt_text: image.alt_text,
-              width: image.width,
-              height: image.height,
-              position: index,
-            })
-          }
-        })
-      }
-    })
+    // // Process all images and their variant assignments
+    // data.images.forEach((image, index) => {
+    //   if (!image.variant_indices || image.variant_indices.length === 0) {
+    //     // General product image (no specific variants)
+    //     imageInserts.push({
+    //       product_id: product.id,
+    //       url: image.url,
+    //       alt_text: image.alt_text,
+    //       width: image.width,
+    //       height: image.height,
+    //       position: index,
+    //     })
+    //   } else {
+    //     // Image assigned to specific variants
+    //     image.variant_indices.forEach(variantIndexStr => {
+    //       const variantIndex = parseInt(variantIndexStr, 10)
+    //       const variantData = variants[variantIndex]
+    //       if (variantData) {
+    //         imageInserts.push({
+    //           product_id: product.id,
+    //           variant_id: variantData.id,
+    //           url: image.url,
+    //           alt_text: image.alt_text,
+    //           width: image.width,
+    //           height: image.height,
+    //           position: index,
+    //         })
+    //       }
+    //     })
+    //   }
+    // })
 
-    if (imageInserts.length > 0) {
-      const { error: imageError } = await supabase
-        .from('product_images')
-        .insert(imageInserts)
+    // if (imageInserts.length > 0) {
+    //   const { error: imageError } = await supabase
+    //     .from('product_images')
+    //     .insert(imageInserts)
       
-      if (imageError) {
-        return { success: false, error: `Image creation failed: ${imageError.message}` }
-      }
-    }
+    //   if (imageError) {
+    //     return { success: false, error: `Image creation failed: ${imageError.message}` }
+    //   }
+    // }
 
     return { success: true, product }
   } catch (error) {
